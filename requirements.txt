@@ -1,0 +1,12 @@
+torch>=2.0
+torchvision
+pytorch-lightning>=2.2
+torch_geometric
+torch_cluster
+torch_scatter
+h5py
+numpy
+scipy
+matplotlib
+scikit-learn
+tensorboard>=2.16
