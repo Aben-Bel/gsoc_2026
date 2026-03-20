@@ -11,12 +11,12 @@ Quark-gluon jet images from the CMS Open Data Portal.
 
 ## Results
 
-| Task | Metric | Value |
-|------|--------|-------|
-| 1. Autoencoder | Val MSE | ~0.0000 |
-| 2. GNN Classifier | Val AUC | 0.799 |
-| 3. Diffusion Reconstruction | MSE ratio vs AE (t=200) | 1.041x |
-| 3. Diffusion Reconstruction | MSE ratio vs AE (t=500) | 1.216x |
+| Task | Metric | Val | Test |
+|------|--------|-----|------|
+| 1. Autoencoder | MSE (125x125) | ~0.0000 | 0.000002 |
+| 2. GNN Classifier | AUC | 0.799 | 0.794 |
+| 3. Diffusion (ddim, t=200) | MSE ratio vs AE | 1.041x | 1.136x |
+| 3. Diffusion (direct_z0, t=500) | MSE ratio vs AE | 1.216x | 1.744x |
 
 ## Task 1: Autoencoder
 
