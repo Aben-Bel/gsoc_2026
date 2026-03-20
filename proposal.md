@@ -81,6 +81,12 @@ Side-by-side reconstruction on test events (t=200):
 
 <img src="output/task3_reconstruction_tracks.png" width="85%">
 
+For reference, the same Tracks channel on the validation set (where the model was selected):
+
+<img src="output/validation_diffusion_reconstruction_tracks.png" width="85%">
+
+Reconstruction quality on the held-out test set is lower than on the validation set, particularly in the Tracks channel. I have not attempted to address this by retuning on test data, as that would compromise the evaluation. The most likely cause is that the 256-dimensional latent bottleneck loses spatial precision for the discrete pixel-level track hits because the AE itself cannot faithfully reconstruct sharp track deposits, and the diffusion model operating in that compressed space inherits this limitation. A potential fix for the GSoC project period would be a channel-specific latent structure or a larger bottleneck dimension for the Tracks channel specifically.
+
 <div style="page-break-after: always;"></div>
 
 ## 3. Project Goals
@@ -91,7 +97,7 @@ Side-by-side reconstruction on test events (t=200):
 The evaluation test currently demonstrates reconstruction by noising a real latent and denoising it back. The first project goal is to extend this into unconditional generation: sample from latent noise, denoise to a learned latent vector, decode to a jet image, and verify that the generated samples are physically and statistically plausible.
 
 **Deliverable 2: Benchmarking against alternative generative methods.**
-The ML4SCI project description explicitly asks for benchmarking. I will compare the latent diffusion model against at least one alternative generative baseline on the same dataset and evaluation protocol. The comparison will include image-level metrics and physics-motivated observables such as channel-wise energy distributions and jet-level summary statistics.
+The ML4SCI project description explicitly asks for benchmarking. I will compare the latent diffusion model against at least one alternative generative baseline on the same dataset and evaluation protocol.
 
 **Deliverable 3: Reproducible training and evaluation pipeline.**
 The final submission will include cleaned training and evaluation scripts, deterministic data splits, saved checkpoints, and a documented procedure for reproducing the reported results.
@@ -160,7 +166,7 @@ The second step is to place the diffusion model in context by comparing it again
 Software engineer
 - Currently doing my masters in Computer Science with data science focus
 - Programming: Python, PyTorch, Full Stack (Web + Backend (Typescript, Python, Rust))
-- I got interested in this project because I just finished a semster with deeplearning course and some of the things I was doing here were something we covered in class. And, I was happy I was going to get another pass on it again here.
+- I am a Master's student in Computer Science with a data science focus, currently deepening my work in generative models and scientific simulation. The GENIE project is a direct application of latent diffusion to a physically meaningful generation problem — the kind of work I want to build a research track on.
 
 
 
