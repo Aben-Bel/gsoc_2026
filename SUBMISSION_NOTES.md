@@ -4,28 +4,32 @@
 
 - **Evaluation test**: https://docs.google.com/document/d/1lRJocBJ0MgrTTth07xAinz_2tZRgPJF6weVkR8TGPxI/edit?usp=sharing
 - **Submission form**: https://forms.gle/SPXo8kSwHHptcBmk9
-- **Questions**: ml4-sci@cern.ch (do NOT contact mentors directly)
+- **Questions**: ml4-sci@cern.ch (do NOT email mentors directly)
+
+## Mentors
+
+- Sergei Gleyzer (University of Alabama)
+- Ali Hariri (EPFL)
+- Amal Saif (PSUT)
 
 ## What to Submit
 
 The Google Form asks for:
 1. Your proposal (PDF)
 2. Your CV (PDF)
-3. Your test solutions (link to GitHub repo or uploaded file)
+3. Your test solutions (GitHub repo link)
 
-## Checklist Before Submitting
+## Deadline
 
-- [ ] Push this repo to GitHub (public or shared with mentors)
-- [ ] Verify `python task1_autoencoder/train.py` runs (or provide checkpoint)
-- [ ] Verify `python task2_gnn/train.py` runs
-- [ ] Verify `python task3_diffusion/train.py` runs
-- [ ] Include reconstruction plots in repo or as separate images
-- [ ] Fill out Google Form with GitHub link
-- [ ] Write a brief proposal document (1-2 pages) describing your approach
+No explicit deadline on the proposal page. However:
+- Mentor communication and proposal refinement: ~March 20 - April 6
+- Response time is part of the evaluation -- submit sooner rather than later
+- GSoC 2026 proposals also go through the official GSoC portal separately
 
-## What Reviewers Will Look For
+## Checklist
 
-Based on the task description:
-1. **Task 1**: Working autoencoder with reconstruction plots
-2. **Task 2**: GNN classifier with AUC metric and ROC curve
-3. **Task 3**: Diffusion model with side-by-side original vs reconstructed comparison + evaluation metric
+- [ ] Push repo to GitHub (public or shared with mentors)
+- [ ] Verify each task runs: `python task1_autoencoder/train.py`, etc.
+- [ ] Include reconstruction plots for Tasks 1 and 3
+- [ ] Include ROC curve for Task 2
+- [ ] Fill out Google Form with GitHub link + proposal PDF + CV PDF
