@@ -1,8 +1,5 @@
 # GSoC 2026 Proposal: Learning the Latent Structure with Diffusion Models
 
-**Applicant:** [YOUR NAME]
-**Email:** [YOUR EMAIL]
-**GitHub:** [YOUR GITHUB]
 **Organization:** ML4SCI
 **Project:** GENIE -- Learning the Latent Structure with Diffusion Models
 **Mentors:** Sergei Gleyzer, Ali Hariri, Amal Saif
@@ -12,77 +9,126 @@
 
 ## 1. Synopsis
 
-I propose to develop diffusion models that learn the latent structure of high-energy particle collision events for the GENIE project at ML4SCI. The goal is accurate generative modeling of jet detector data -- enabling fast simulation of collision events that would otherwise require expensive Monte Carlo methods.
+I propose to develop a latent diffusion pipeline for high-energy particle collision events for the GENIE project at ML4SCI. The evaluation test already establishes the core ingredients: a convolutional autoencoder that compresses 3-channel jet images into a 256-dimensional latent space, a graph-based jet classifier, and a latent diffusion model that reconstructs events by denoising in the compressed space.
 
-My evaluation test demonstrates the core pipeline: a convolutional autoencoder compresses 3-channel jet images into a 256-dimensional latent space, a GNN classifies quark vs gluon jets from image-derived point clouds, and a latent diffusion model reconstructs events by denoising in the compressed space. This proposal extends that work into a full generative framework with benchmarks against VAEs and GANs.
+The project I am proposing is the next concrete step: turn this reconstruction pipeline into a functional generative model, evaluate it carefully on held-out data, and benchmark it against alternative generative baselines. The main focus is to deliver a reliable latent diffusion model with clear quantitative analysis and reproducible code.
 
 ---
 
 ## 2. Evaluation Test Results
 
-I completed all three tasks on the quark-gluon jet dataset (139,306 events, 125x125x3).
+I completed all three tasks on the quark-gluon jet dataset (139,306 events, 125x125x3). Results are reported on a held-out test set (13,930 events) that was not used during training or model selection.
 
-**Task 1: Autoencoder.** Convolutional autoencoder with 256D bottleneck and per-channel decoder heads. Standard preprocessing pipeline (zero suppression, z-score, outlier clip, min-max). Sharded training to fit 8GB RAM. Val MSE approaching zero after 35 epochs.
+### Task 1: Autoencoder
 
-**Task 2: GNN Classifier.** ParticleNet-Lite-inspired architecture on image-derived point clouds. Non-zero pixels become graph nodes with jet-relative coordinates for kNN and 8 channel features for message passing. 3 EdgeConv blocks with residual connections, fusion of all block outputs, LayerNorm. Val AUC = 0.799 (above the 0.78 random forest baseline, confirming graph structure contributes). 5 architecture experiments documented.
+Convolutional autoencoder with 256D bottleneck and per-channel decoder heads. Preprocessing pipeline: zero suppression, per-channel z-score, outlier clipping, per-sample min-max scaling. Sharded training to fit 8GB RAM.
 
-**Task 3: Latent Diffusion.** Diffusion model operating on the autoencoder's 256D latent space. Residual MLP denoiser with per-block timestep conditioning (14.3M params). Cosine noise schedule, Min-SNR weighted epsilon loss. Reconstruction quality at t=200: 1.041x AE baseline; at t=500: 1.216x AE baseline. 8 experiments progressing from plain MLP to residual architecture with Min-SNR weighting. Latent diagnostic confirmed the denoiser -- not the decoder -- is the reconstruction bottleneck.
+| Metric | Value |
+|--------|-------|
+| Test MSE (125x125) | 0.000002 |
+| Per-channel: ECAL | 0.000005 |
+| Per-channel: HCAL | 0.000002 |
+| Per-channel: Tracks | 0.000000 |
 
-Code: [YOUR GITHUB REPO LINK]
+Side-by-side reconstruction on test events:
 
----
+<img src="output/task1_reconstruction_ecal.png" width="85%">
+
+<div style="page-break-after: always;"></div>
+
+<img src="output/task1_reconstruction_hcal.png" width="85%">
+
+<div style="page-break-after: always;"></div>
+
+<img src="output/task1_reconstruction_tracks.png" width="85%">
+
+<div style="page-break-after: always;"></div>
+
+### Task 2: GNN Classifier
+
+ParticleNet-Lite-inspired architecture on image-derived point clouds. Non-zero pixels become graph nodes with jet-relative coordinates (dx, dy) for kNN neighborhood construction and 8 features (radial distance, log-compressed channel energies, channel fractions) for message passing. 3 EdgeConv blocks with residual connections, fusion of all block outputs, LayerNorm.
+
+| Metric | Value |
+|--------|-------|
+| Test AUC | 0.794 |
+| Val AUC | 0.799 |
+
+<img src="output/task2_roc_curve.png" width="60%">
+
+<div style="page-break-after: always;"></div>
+
+### Task 3: Latent Diffusion
+
+Diffusion model operating on the autoencoder's 256D latent space. Residual MLP denoiser with per-block timestep conditioning. Cosine noise schedule (T=1000), Min-SNR weighted epsilon loss. Reconstruction is evaluated by noising a real latent to step t, denoising, decoding, and comparing to the original image.
+
+During development, I observed that the denoiser architecture had a significant impact on reconstruction quality at high noise levels. Switching from a plain MLP to a residual architecture with per-block timestep injection reduced the t=500 reconstruction ratio from 1.30x to 1.22x (validation set). The choice of how timestep information flows through the network was the primary lever.
+
+| Noise level | Method | Test MSE | Ratio vs AE |
+|-------------|--------|----------|-------------|
+| t=50 | ddim | 0.000002 | 1.015x |
+| t=200 | ddim | 0.000003 | 1.136x |
+| t=500 | direct_z0 | 0.000004 | 1.744x |
+
+Side-by-side reconstruction on test events (t=200):
+
+<img src="output/task3_reconstruction_ecal.png" width="85%">
+
+<div style="page-break-after: always;"></div>
+
+<img src="output/task3_reconstruction_hcal.png" width="85%">
+
+<div style="page-break-after: always;"></div>
+
+<img src="output/task3_reconstruction_tracks.png" width="85%">
+
+<div style="page-break-after: always;"></div>
 
 ## 3. Project Goals
 
-The GSoC project extends the evaluation test into a production-quality generative framework:
+### Core Deliverables
 
-**Goal 1: Unconditional generation of jet events.**
-The evaluation test focused on reconstruction (noise a real event, denoise it back). The next step is unconditional generation: sample from pure noise, denoise to a latent vector, decode to a jet image. This requires the diffusion model to learn the full latent distribution, not just local denoising.
+**Deliverable 1: Functional unconditional latent diffusion model.**
+The evaluation test currently demonstrates reconstruction by noising a real latent and denoising it back. The first project goal is to extend this into unconditional generation: sample from latent noise, denoise to a learned latent vector, decode to a jet image, and verify that the generated samples are physically and statistically plausible.
 
-**Goal 2: Conditional generation.**
-Generate jets conditioned on physics properties (quark vs gluon, jet mass, transverse momentum). This requires conditioning the denoiser on class labels or continuous variables, using classifier-free guidance or cross-attention.
+**Deliverable 2: Benchmarking against alternative generative methods.**
+The ML4SCI project description explicitly asks for benchmarking. I will compare the latent diffusion model against at least one alternative generative baseline on the same dataset and evaluation protocol. The comparison will include image-level metrics and physics-motivated observables such as channel-wise energy distributions and jet-level summary statistics.
 
-**Goal 3: Benchmark against VAEs and GANs.**
-Train a VAE (replace the deterministic bottleneck with a variational one) and a GAN (train a generator/discriminator pair on latent vectors or images). Compare generation quality using:
-- Frechet Inception Distance (FID) adapted for jet images
-- Per-channel pixel distributions
-- Physics observables (jet mass, multiplicity distributions)
-- Coverage and density metrics
+**Deliverable 3: Reproducible training and evaluation pipeline.**
+The final submission will include cleaned training and evaluation scripts, deterministic data splits, saved checkpoints, and a documented procedure for reproducing the reported results.
 
-**Goal 4: Point cloud generation.**
-Extend from image-space to point cloud generation using the GNN infrastructure from Task 2. This aligns with the project description's emphasis on "point cloud data of hits produced by particle interactions."
+### Stretch Goals (if time permits)
+
+- Class-conditional generation (quark vs gluon)
+- Ablation study over latent dimension and denoiser capacity
+
+### Risk Summary
+
+| Risk | Mitigation |
+|------|------------|
+| Unconditional generation quality is poor | Fall back to reconstruction-focused evaluation; analyze failure modes |
+| Benchmark baseline takes longer than expected | Simplify to a single well-documented baseline rather than multiple |
+| Schedule slips | Core deliverables scoped to ~10 weeks; 2 weeks buffer for polish and stretch |
 
 ---
 
 ## 4. Technical Approach
 
-### Phase 1: Unconditional Generation (Weeks 1-4)
+### Phase 1: Unconditional Latent Generation
 
-The current diffusion model reconstructs well but has not been tested for generation (starting from pure noise). Key steps:
+The current model is strongest as a reconstruction model. The first technical step is to convert it into an unconditional generator that starts from latent noise rather than a noised real sample.
 
-- Verify the latent distribution: does the autoencoder's latent space approximate a distribution the diffusion model can sample from?
-- Train with full T=1000 reverse process
-- Evaluate generated samples by decoding and comparing to real jet distributions
-- Implement DDIM sampling for faster generation (50-100 steps instead of 1000)
+- analyze the learned latent distribution from the autoencoder
+- train and validate unconditional latent diffusion sampling
+- decode generated latents to jet images
+- compare generated images to real jets using channel-wise image statistics and selected physics observables
 
-### Phase 2: Conditional Generation (Weeks 5-7)
+### Phase 2: Benchmarking
 
-- Add class conditioning (quark/gluon label) via classifier-free guidance
-- Add continuous conditioning (jet pT, mass) via cross-attention or concatenation
-- Evaluate: do generated quark jets look different from generated gluon jets in the expected ways?
+The second step is to place the diffusion model in context by comparing it against alternative generative approaches.
 
-### Phase 3: Benchmarks (Weeks 8-10)
-
-- VAE baseline: add KL divergence to the autoencoder, train a latent-space VAE
-- GAN baseline: Wasserstein GAN on latent vectors
-- Compare all three (diffusion, VAE, GAN) on the same metrics
-- Ablation: how does generation quality scale with latent dimension, model size, training time?
-
-### Phase 4: Point Cloud Extension + Documentation (Weeks 11-12)
-
-- Apply diffusion to GNN-derived point cloud representations
-- Write documentation, clean code, prepare final report
-- Create visualization dashboard for generated vs real events
+- implement at least one baseline generative model on the same dataset
+- evaluate all models on a shared test protocol
+- compare sample quality, diversity, and physics-level summary distributions
 
 ---
 
@@ -90,38 +136,37 @@ The current diffusion model reconstructs well but has not been tested for genera
 
 | Week | Milestone |
 |------|-----------|
-| 1-2 | Unconditional generation working, DDIM sampling, initial quality metrics |
-| 3-4 | Tune generation quality, latent space analysis, FID implementation |
-| 5-6 | Classifier-free guidance for quark/gluon conditioning |
-| 7 | Continuous conditioning (pT, mass), midterm evaluation |
-| 8-9 | VAE and GAN baselines trained and evaluated |
-| 10 | Comprehensive benchmark comparison, ablation studies |
-| 11 | Point cloud diffusion experiments |
-| 12 | Documentation, code cleanup, final report |
+| 1-2 | Reproduce evaluation-test pipeline in clean training scripts, analyze latent distribution, establish unconditional sampling path |
+| 3-4 | Train unconditional latent diffusion model, generate first samples, define generation metrics |
+| 5-6 | Improve generation quality and sampling efficiency, complete midterm-ready unconditional model |
+| 7-8 | Implement and train at least one alternative generative baseline |
+| 9-10 | Benchmark diffusion against baseline on held-out data, run core ablations |
+| 11 | Polish evaluation suite, prepare plots/tables, finalize reproducible code |
+| 12 | Documentation, final report, optional class-conditional extension if core work is complete |
 
 ---
 
-## 6. About Me
+## 6. Availability
 
-[YOUR BACKGROUND -- 2-3 paragraphs covering:]
-- [Your education/degree, relevant coursework]
-- [Programming experience: Python, PyTorch, ML projects]
-- [Any physics or HEP background]
-- [Why this project interests you]
-- [Time commitment: X hours/week, timezone]
+- **Timezone:** CET (Germany)
+- **Hours:** 20 hours/week throughout the coding period
+- **Status:** Master's student, finishing 2nd semester of a 2-year program. No exams or coursework conflicts during the summer coding period.
+- **Communication:** Weekly video check-in with mentors + async updates via email or Slack between calls.
 
 ---
 
-## 7. Relevant Experience
+## 7. Background
 
-[LIST 2-3 relevant projects or experiences:]
-- [Project 1: what you built, what you learned]
-- [Project 2: what you built, what you learned]
-- [Any publications, open source contributions, or competition results]
+Software engineer
+- Currently doing my masters in Computer Science with data science focus
+- Programming: Python, PyTorch, Full Stack (Web + Backend (Typescript, Python, Rust))
+- I got interested in this project because I just finished a semster with deeplearning course and some of the things I was doing here were something we covered in class. And, I was happy I was going to get another pass on it again here.
 
----
 
-## 8. References
+
+<div style="page-break-after: always;"></div>
+
+## 8. References that helped
 
 - Ho et al., "Denoising Diffusion Probabilistic Models," NeurIPS 2020. arXiv:2006.11239
 - Nichol & Dhariwal, "Improved Denoising Diffusion Probabilistic Models," ICML 2021. arXiv:2102.09672
